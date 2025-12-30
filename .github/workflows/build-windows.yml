@@ -13,25 +13,34 @@ jobs:
     
     steps:
     - name: Checkout code
-      uses: actions/checkout@v3
+      uses: actions/checkout@v4
       with:
         submodules: recursive
     
     - name: Setup vcpkg
-      uses: microsoft/setup-vcpkg@v1
+      shell: pwsh
+      run: |
+        $vcpkgRoot = "$env:RUNNER_TEMP\vcpkg"
+        git clone https://github.com/Microsoft/vcpkg.git $vcpkgRoot
+        & "$vcpkgRoot\bootstrap-vcpkg.bat"
+        echo "VCPKG_ROOT=$vcpkgRoot" >> $env:GITHUB_ENV
+        echo "$vcpkgRoot" >> $env:GITHUB_PATH
     
     - name: Install dependencies (x64)
+      shell: pwsh
       run: |
-        vcpkg install --triplet x64-windows boost-iostreams boost-asio boost-system boost-filesystem boost-variant boost-lockfree luajit libmariadb pugixml cryptopp fmt
+        & "$env:VCPKG_ROOT\vcpkg.exe" install --triplet x64-windows boost-iostreams boost-asio boost-system boost-filesystem boost-variant boost-lockfree luajit libmariadb pugixml cryptopp fmt
     
     - name: Configure CMake
+      shell: pwsh
       run: |
         cmake -B build -S . `
-          -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" `
+          -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT\scripts\buildsystems\vcpkg.cmake" `
           -DCMAKE_BUILD_TYPE=Release `
           -DCMAKE_POLICY_VERSION_MINIMUM=3.5
     
     - name: Build
+      shell: pwsh
       run: |
         cmake --build build --config Release
     
@@ -49,7 +58,7 @@ jobs:
         }
     
     - name: Upload artifact
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v4
       with:
         name: tfs-windows-x64
         path: ${{ steps.find_exe.outputs.exe_path }}
