@@ -1,0 +1,57 @@
+name: Build Windows Executable
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ master, main ]
+  pull_request:
+    branches: [ master, main ]
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+      with:
+        submodules: recursive
+    
+    - name: Setup vcpkg
+      uses: microsoft/setup-vcpkg@v1
+    
+    - name: Install dependencies (x64)
+      run: |
+        vcpkg install --triplet x64-windows boost-iostreams boost-asio boost-system boost-filesystem boost-variant boost-lockfree luajit libmariadb pugixml cryptopp fmt
+    
+    - name: Configure CMake
+      run: |
+        cmake -B build -S . `
+          -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" `
+          -DCMAKE_BUILD_TYPE=Release `
+          -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+    
+    - name: Build
+      run: |
+        cmake --build build --config Release
+    
+    - name: Find executable
+      id: find_exe
+      shell: pwsh
+      run: |
+        $exe = Get-ChildItem -Path build -Filter "tfs.exe" -Recurse | Select-Object -First 1
+        if ($exe) {
+          Write-Host "Found: $($exe.FullName)"
+          echo "exe_path=$($exe.FullName)" >> $env:GITHUB_OUTPUT
+        } else {
+          Write-Error "tfs.exe not found!"
+          exit 1
+        }
+    
+    - name: Upload artifact
+      uses: actions/upload-artifact@v3
+      with:
+        name: tfs-windows-x64
+        path: ${{ steps.find_exe.outputs.exe_path }}
+        if-no-files-found: error
+
