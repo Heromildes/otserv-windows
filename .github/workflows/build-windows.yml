@@ -37,7 +37,7 @@ jobs:
         cmake -B build -S . `
           -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT\scripts\buildsystems\vcpkg.cmake" `
           -DCMAKE_BUILD_TYPE=Release `
-          -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+          -DCMAKE_POLICY_DEFAULT_CMP0003=NEW
     
     - name: Build
       shell: pwsh
